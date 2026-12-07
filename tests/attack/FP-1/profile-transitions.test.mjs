@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { profileOf } from '../../../site/data/profiles.js';
-import { agoWords, profileWords, tileMarkup } from '../../../site/profile/words.js';
+import { agoWords, frameMarkup, profileWords, tileMarkup } from '../../../site/profile/words.js';
 
 test('the seven-day threshold uses the activity year across a UTC year boundary', () => {
   const at = '2024-12-31T23:59:59.999Z';
@@ -37,4 +37,17 @@ test('a score of zero appears in the tile after an initially empty grade history
   assert.equal(score(), '<strong class="fp-num">—</strong><span class="fp-label">Best grade</span>');
   profile.facts.grades = [0];
   assert.equal(score(), '<strong class="fp-num" data-count="0">0</strong><span class="fp-label">Best grade</span>');
+});
+
+test('enabling the page action adds exactly one slot outside the passport', () => {
+  const profile = profileOf('mira', Date.parse('2026-12-06T12:00:00.000Z'));
+  const slot = '<div class="fp-ask" data-slot="ask"></div>';
+  for (const base of ['', 'https://app.joinhans.io']) {
+    const without = frameMarkup(profile, { base, ask: false });
+    const withAction = frameMarkup(profile, { base, ask: true });
+    assert.equal(without.includes(slot), false);
+    assert.equal(withAction.split(slot).length, 2);
+    assert.equal(withAction.replace(slot, ''), without);
+    assert.ok(withAction.includes('</article></div>' + slot + '</div><div class="fp-tile"'));
+  }
 });
