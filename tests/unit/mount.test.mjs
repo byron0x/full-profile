@@ -220,6 +220,43 @@ test('N5, N12: a mount destroyed inside ask shows, locks, hears and loads nothin
   assert.deepEqual(left(), none);
 });
 
+test('N2, N3: only an open profile dialog blocks another mount', (t) => {
+  const { document, window } = makeStage();
+  const add = (tag, classes) => {
+    const element = document.createElement(tag);
+    element.setAttribute('class', classes);
+    document.body.appendChild(element);
+    return element;
+  };
+  add('details', 'fp').setAttribute('open', '');
+  add('dialog', 'preferences').showModal();
+  const other = add('dialog', 'theme fp');
+  // The profile's N2 interface does not include the card's tagName or classList conveniences.
+  const read = (element, key) => {
+    const value = Reflect.get(element, key, element);
+    return typeof value === 'function' ? value.bind(element) : value;
+  };
+  const body = new Proxy(document.body, { get(target, key) {
+    if (key !== 'children') return read(target, key);
+    return target.children.map(child => new Proxy(child, { get(element, field) {
+      assert.ok(field !== 'tagName' && field !== 'classList', `unexpected element read: ${String(field)}`);
+      return read(element, field);
+    } }));
+  } });
+  const page = { body, createElement: name => document.createElement(name),
+    get activeElement() { return document.activeElement; } };
+  const handle = mountProfile({
+    member: (name) => byName.get(name),
+    load: (name) => Promise.resolve(profileOf(name, NOW)),
+    now: () => NOW,
+  }, { document: page, window });
+  t.after(() => handle.destroy());
+  other.showModal();
+  assert.equal(handle.open({ name: 'ada' }), false);
+  other.close();
+  assert.equal(handle.open({ name: 'ada' }), true);
+});
+
 test('N3, N4, N9, N12: two mounts on a page show one profile at a time; the page overflow comes back', async () => {
   const { document, window, stage } = makeStage();
   const options = {

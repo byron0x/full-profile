@@ -87,8 +87,8 @@ export function mountProfile(options, env) {
    * N3, N4, N9: one profile at a time on the page, whichever mount shows it. Another mount's open (or closing) profile
    * holds the body's overflow, so this one opens nothing until it is gone, and the page keeps its own overflow.
    */
-  const shownElsewhere = () => [...document.body.children].some((e) => e !== dialog && e.tagName === 'DIALOG'
-    && e.classList.contains('fp') && e.open);
+  const shownElsewhere = () => [...document.body.children].some((child) =>
+    child !== dialog && child.closest('dialog.fp')?.open);
   const ppc = () => q('.fp-passport')?.querySelector('.ppc') ?? null;
   const lean = (tx, ty) => {
     const card = ppc();
